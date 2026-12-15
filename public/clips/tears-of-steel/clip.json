@@ -1,0 +1,83 @@
+{
+  "formatVersion": 1,
+  "id": "builtin-tears-of-steel-argument",
+  "title": "Tears of Steel: The Argument",
+  "language": "en",
+  "ageRating": "everyone",
+  "category": "Sci-fi",
+  "credit": "Tears of Steel © Blender Foundation | mango.blender.org | CC BY 3.0",
+  "durationMs": 25000,
+  "video": "video.mp4",
+  "backing": "backing.wav",
+  "guide": "voices.wav",
+  "characters": [
+    {
+      "id": "celia",
+      "name": "Celia",
+      "color": "#3d8bd4",
+      "portrait": "portraits/celia.webp"
+    },
+    {
+      "id": "thom",
+      "name": "Thom",
+      "color": "#e07a3f",
+      "portrait": "portraits/thom.webp"
+    }
+  ],
+  "lines": [
+    {
+      "id": "l1",
+      "characterId": "celia",
+      "startMs": 1660,
+      "endMs": 2890,
+      "text": {
+        "en": "You're a jerk, Thom."
+      }
+    },
+    {
+      "id": "l2",
+      "characterId": "thom",
+      "startMs": 2890,
+      "endMs": 8820,
+      "text": {
+        "en": "Look, Celia, we have to follow our passions. You have your robotics, and I just want to be awesome in space."
+      }
+    },
+    {
+      "id": "l3",
+      "characterId": "celia",
+      "startMs": 8960,
+      "endMs": 12910,
+      "text": {
+        "en": "Why don't you just admit that you're freaked out by my robot hand?"
+      }
+    },
+    {
+      "id": "l4",
+      "characterId": "thom",
+      "startMs": 12910,
+      "endMs": 14600,
+      "text": {
+        "en": "I'm not freaked out by— it's…"
+      }
+    },
+    {
+      "id": "l5",
+      "characterId": "thom",
+      "startMs": 16020,
+      "endMs": 20990,
+      "text": {
+        "en": "…alright! Fine! I'm freaked out! I have nightmares that I'm being chased by these giant robotic claws of death…"
+      }
+    },
+    {
+      "id": "l6",
+      "characterId": "celia",
+      "startMs": 20990,
+      "endMs": 23860,
+      "text": {
+        "en": "Whatever, Thom. We're done."
+      }
+    }
+  ]
+}

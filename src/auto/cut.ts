@@ -41,3 +41,34 @@ export async function cutVideo(file: File, seconds: number, onProgress: (fractio
     ff.terminate();
   }
 }
+
+/**
+ * Cuts `seconds` from `start` exactly (re-encodes to H.264/AAC at ≤720p), for a precise scene.
+ * Slower than cutVideo: about real time for 720p in a single-threaded browser.
+ */
+export async function encodeSegment(file: File, start: number, seconds: number, onProgress: (fraction: number) => void): Promise<File> {
+  const ff = new FFmpeg();
+  ff.on('log', ({ message }) => {
+    const m = /time=(\d+):(\d+):(\d+(?:\.\d+)?)/.exec(message);
+    if (m) onProgress(Math.min(1, (+m[1] * 3600 + +m[2] * 60 + +m[3]) / seconds));
+  });
+  try {
+    await ff.load({
+      coreURL: await toBlobURL(`${CORE}/ffmpeg-core.js`, 'text/javascript'),
+      wasmURL: await toBlobURL(`${CORE}/ffmpeg-core.wasm`, 'application/wasm'),
+    });
+    await ff.createDir('/in');
+    await ff.mount(FFFSType.WORKERFS, { files: [file] }, '/in');
+    const code = await ff.exec([
+      '-ss', String(start), '-i', `/in/${file.name}`, '-t', String(seconds),
+      '-map', '0:v:0', '-map', '0:a:0',
+      '-vf', 'scale=trunc(min(1280\\,iw)/2)*2:-2', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '24', '-pix_fmt', 'yuv420p',
+      '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', '/out.mp4',
+    ]);
+    if (code !== 0) throw new Error('Encoding failed.');
+    const data = (await ff.readFile('/out.mp4')) as Uint8Array;
+    return new File([data as Uint8Array<ArrayBuffer>], file.name.replace(/\.[^.]+$/, '') + '.mp4', { type: 'video/mp4' });
+  } finally {
+    ff.terminate();
+  }
+}

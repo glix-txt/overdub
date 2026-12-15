@@ -38,6 +38,8 @@ function setBundle(b: ClipBundle): void {
   b.media.show();
   resetStage();
   $('soloClipTitle').textContent = b.manifest.title;
+  $('clipCredit').textContent = b.manifest.credit ?? '';
+  $('clipCredit').hidden = !b.manifest.credit;
   if (b.warnings.length) setStatus(b.warnings.join(' '));
 }
 
@@ -296,8 +298,8 @@ async function runCalibration(): Promise<void> {
 function bindMicSettings(): void {
   const engine = app.engine;
   $('calibrate').onclick = () => void runCalibration();
-  $<HTMLSelectElement>('device').onchange = (e) => void engine.openMic(undefined, (e.target as HTMLSelectElement).value);
-  $<HTMLSelectElement>('noise').onchange = (e) => void engine.openMic((e.target as HTMLSelectElement).value as NoiseMode);
+  $<HTMLSelectElement>('device').onchange = (e) => void engine.setMicOptions(undefined, (e.target as HTMLSelectElement).value);
+  $<HTMLSelectElement>('noise').onchange = (e) => void engine.setMicOptions((e.target as HTMLSelectElement).value as NoiseMode);
   $<HTMLInputElement>('gain').oninput = (e) => {
     const v = Number((e.target as HTMLInputElement).value);
     engine.setGainPercent(v);

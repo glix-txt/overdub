@@ -35,6 +35,8 @@ export interface ClipManifest {
   /** Where clip time 0 sits inside the video/backing/guide files (ms). Set by Trim; defaults to 0. */
   sourceStartMs?: number;
   category?: string;
+  /** Source and licence credit, shown wherever the clip is shown (e.g. CC BY attribution). */
+  credit?: string;
   video?: string;
   backing?: string;
   guide?: string;

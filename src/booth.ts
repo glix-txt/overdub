@@ -96,11 +96,20 @@ export class Booth {
     const to = Math.min(bundle.manifest.durationMs / 1000, line.endMs / 1000 + TAIL_SEC);
     const lat = engine.latencyMs / 1000;
 
+    try {
+      await engine.acquireMic();
+    } catch (err) {
+      this.busy = false;
+      setStatus(`Could not open the microphone: ${(err as Error).message}`);
+      this.render();
+      return;
+    }
     engine.startCapture();
     const { T0, token } = startMix(this.opts.otherRefs(line.id), from, to, 'record', { guide: boothSettings.guide });
     // Keep capturing until the latest sound the user could make in time has travelled back through the mic.
     await waitUntil(ctx, T0 + (to - from) + Math.max(0, lat) + 0.08, token);
     const cap = await engine.stopCapture();
+    engine.releaseMic();
     endMix(token);
     this.busy = false;
     if (token.cancelled) {

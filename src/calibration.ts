@@ -17,6 +17,15 @@ const INTERVAL = 0.75;
 export async function calibrate(engine: AudioEngine): Promise<CalibrationResult | null> {
   const ctx = engine.ctx;
   const sr = ctx.sampleRate;
+  await engine.acquireMic();
+  try {
+    return await listenForClicks(engine, ctx, sr);
+  } finally {
+    engine.releaseMic();
+  }
+}
+
+async function listenForClicks(engine: AudioEngine, ctx: AudioContext, sr: number): Promise<CalibrationResult | null> {
   engine.startCapture();
   const t0 = ctx.currentTime + 0.8;
   for (let i = 0; i < CLICKS; i++) {

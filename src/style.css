@@ -163,3 +163,9 @@ button.vote.chosen { border-color: var(--gold); color: var(--gold); }
 .hub-import .hint { margin-top: 6px; }
 .import-box { margin: 12px 0; }
 .import-box .row { margin-bottom: 0; }
+
+.credit {
+  margin: 4px 0 0;
+  font-size: 12px;
+  opacity: 0.65;
+}

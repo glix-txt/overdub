@@ -17,6 +17,18 @@ npm run dev:lan
 
 This serves over HTTPS with a self-signed certificate, because browsers only allow the microphone on localhost or HTTPS. Vite prints a `https://<your-ip>:5173` address. Each player opens it and accepts the certificate warning once. The relay runs inside the dev server, so nothing else needs to run.
 
+## Built-in clips
+
+These ship with the site (`public/clips/`), so every player has something to play without importing anything. They're listed in `src/builtin.ts`. They download from the site the first time someone plays them, and each one's licence credit shows on its card and under the stage.
+
+- **Tears of Steel: The Argument** (25 s, Celia and Thom, 9.9 MB). Tears of Steel © Blender Foundation | mango.blender.org | CC BY 3.0. This is the bridge argument (0:21.5–0:46.5 of the film), cut and separated with the in-browser importer. The lines and speakers were then checked against the film's official English subtitles.
+
+Only add clips you have the rights to share.
+
+## Microphone
+
+The mic is opened only while a take or the mic check is recording, and closed about a second later, so the browser's recording indicator appears only then. The first visit asks for permission once.
+
 ## Playing online (GitHub Pages)
 
 Rooms connect browsers directly to each other (WebRTC through [PeerJS](https://peerjs.com)), so the site is static and runs on GitHub Pages with no server of our own.

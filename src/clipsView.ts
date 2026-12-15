@@ -89,7 +89,7 @@ function renderList(entries: LibraryEntry[], actions: ClipsActions): void {
   const shown = entries.filter(matches);
   const list = $('clipsList');
   if (!entries.length) {
-    list.replaceChildren(h('p', { class: 'muted' }, 'Your library is empty. Click "Import a video" and any video with talking becomes a playable clip.'));
+    list.replaceChildren(h('p', { class: 'muted' }, 'No clips yet. Click "Import a video" and any video with talking becomes a playable clip.'));
     return;
   }
   if (!shown.length) {
@@ -111,14 +111,15 @@ function renderList(entries: LibraryEntry[], actions: ClipsActions): void {
             e.favourite ? '★' : '☆',
           ),
         ),
-        h('p', { class: 'muted' }, `${e.category} · ${e.roles} role${e.roles === 1 ? '' : 's'} · ${dur(e.durationMs)} · ${e.language} · ${e.ageRating}`),
+        h('p', { class: 'muted' }, `${e.source === 'builtin' ? 'Built-in · ' : ''}${e.category} · ${e.roles} role${e.roles === 1 ? '' : 's'} · ${dur(e.durationMs)} · ${e.language} · ${e.ageRating}`),
+        e.credit ? h('p', { class: 'credit' }, e.credit) : null,
         h(
           'div',
           { class: 'row' },
           h('button', { class: 'primary small', onclick: () => actions.play(e.id) }, 'Play solo'),
           h('button', { class: 'small', onclick: () => actions.edit(e.id) }, 'Edit'),
           h('button', { class: 'small', onclick: () => actions.exportClip(e.id) }, 'Export'),
-          h('button', { class: 'small', onclick: () => actions.remove(e) }, 'Delete'),
+          e.source === 'builtin' ? null : h('button', { class: 'small', onclick: () => actions.remove(e) }, 'Delete'),
         ),
       ),
     ),

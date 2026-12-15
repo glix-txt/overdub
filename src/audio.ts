@@ -33,12 +33,16 @@ export class AudioEngine {
   private readonly recorder: AudioWorkletNode;
   private chunks: { frame: number; data: Float32Array }[] = [];
   private onStopped?: () => void;
+  /** How many takes/checks currently need the mic; it is open only while this is above 0. */
+  private holds = 0;
+  private opening?: Promise<void>;
+  private closeTimer?: number;
 
   static async create(): Promise<AudioEngine> {
     const ctx = new AudioContext({ latencyHint: 'interactive' });
     await ctx.audioWorklet.addModule(`${import.meta.env.BASE_URL}recorder-worklet.js`);
     const engine = new AudioEngine(ctx);
-    await engine.openMic();
+    await engine.checkMicAccess();
     return engine;
   }
 
@@ -82,10 +86,59 @@ export class AudioEngine {
     return (this.ctx.outputLatency || 0) + this.ctx.baseLatency;
   }
 
-  async openMic(mode: NoiseMode = this.noiseMode, deviceId: string | undefined = this.deviceId): Promise<void> {
-    this.stream?.getTracks().forEach((t) => t.stop());
-    this.source?.disconnect();
-    this.stream = await navigator.mediaDevices.getUserMedia({
+  /**
+   * Asks for mic permission up front (so a refusal shows before the game starts) without keeping it open.
+   * If permission was already given, the mic is not touched at all.
+   */
+  private async checkMicAccess(): Promise<void> {
+    try {
+      const status = await navigator.permissions.query({ name: 'microphone' as PermissionName });
+      if (status.state === 'granted') return;
+    } catch {
+      // Some browsers can't query the mic permission; fall through and ask.
+    }
+    const probe = await navigator.mediaDevices.getUserMedia({ audio: true });
+    probe.getTracks().forEach((t) => t.stop());
+  }
+
+  /** Opens the mic (if it isn't already) for one take or check. Pair every call with releaseMic(). */
+  async acquireMic(): Promise<void> {
+    this.holds++;
+    clearTimeout(this.closeTimer);
+    try {
+      if (!this.stream) await (this.opening ??= this.openStream().finally(() => (this.opening = undefined)));
+    } catch (err) {
+      this.holds--;
+      throw err;
+    }
+  }
+
+  /** The mic closes (and the browser's recording indicator goes away) shortly after the last holder lets go. */
+  releaseMic(): void {
+    this.holds = Math.max(0, this.holds - 1);
+    if (this.holds > 0) return;
+    clearTimeout(this.closeTimer);
+    this.closeTimer = window.setTimeout(() => {
+      if (this.holds > 0) return;
+      this.stream?.getTracks().forEach((t) => t.stop());
+      this.source?.disconnect();
+      this.stream = undefined;
+      this.source = undefined;
+      this.level = 0;
+    }, 800);
+  }
+
+  /** Changes mic options; takes effect now if the mic is open, otherwise at the next take. */
+  async setMicOptions(mode: NoiseMode = this.noiseMode, deviceId: string | undefined = this.deviceId): Promise<void> {
+    this.noiseMode = mode;
+    this.deviceId = deviceId;
+    if (this.stream) await this.openStream();
+  }
+
+  private async openStream(): Promise<void> {
+    const mode = this.noiseMode;
+    const deviceId = this.deviceId;
+    const stream = await navigator.mediaDevices.getUserMedia({
       audio: {
         deviceId: deviceId ? { exact: deviceId } : undefined,
         echoCancellation: false, // it fights the backing track and adds variable delay
@@ -94,9 +147,10 @@ export class AudioEngine {
         channelCount: { ideal: 2 },
       },
     });
-    this.noiseMode = mode;
-    this.deviceId = deviceId;
-    this.source = this.ctx.createMediaStreamSource(this.stream);
+    this.stream?.getTracks().forEach((t) => t.stop());
+    this.source?.disconnect();
+    this.stream = stream;
+    this.source = this.ctx.createMediaStreamSource(stream);
     this.source.connect(this.inputGain);
     const strong = mode === 'strong';
     this.highpass.frequency.value = strong ? 120 : 40;

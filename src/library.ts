@@ -1,6 +1,7 @@
 // Local clip library in IndexedDB: the stand-in for the Steam Workshop until the Steam build.
 // Clips are stored as their files, and are validated again every time they are loaded.
 
+import { builtInEntries, builtInFiles, isBuiltIn, setBuiltInFavourite } from './builtin';
 import type { ClipManifest } from './clip';
 
 export interface LibraryEntry {
@@ -13,7 +14,9 @@ export interface LibraryEntry {
   durationMs: number;
   addedAt: number;
   favourite: boolean;
-  source: 'made' | 'imported' | 'auto';
+  source: 'made' | 'imported' | 'auto' | 'builtin';
+  /** Licence credit to show with the clip. */
+  credit?: string;
 }
 
 interface Stored extends LibraryEntry {
@@ -47,7 +50,9 @@ async function store(mode: IDBTransactionMode): Promise<IDBObjectStore> {
 
 export async function listClips(): Promise<LibraryEntry[]> {
   const all = (await req((await store('readonly')).getAll())) as Stored[];
-  return all.map(({ files: _files, ...entry }) => entry).sort((a, b) => b.addedAt - a.addedAt);
+  const mine = all.map(({ files: _files, ...entry }) => entry).sort((a, b) => b.addedAt - a.addedAt);
+  // Built-in clips come first; a saved edit of one (same id) replaces it.
+  return [...builtInEntries().filter((b) => !mine.some((m) => m.id === b.id)), ...mine];
 }
 
 export async function saveClip(m: ClipManifest, files: Map<string, Blob>, source: LibraryEntry['source']): Promise<void> {
@@ -58,6 +63,7 @@ export async function saveClip(m: ClipManifest, files: Map<string, Blob>, source
     language: m.language,
     ageRating: m.ageRating,
     category: m.category ?? 'Other',
+    credit: m.credit,
     roles: m.characters.length,
     durationMs: m.durationMs,
     addedAt: Date.now(),
@@ -70,13 +76,14 @@ export async function saveClip(m: ClipManifest, files: Map<string, Blob>, source
 
 export async function getClipFiles(id: string): Promise<Map<string, Blob> | null> {
   const s = (await req((await store('readonly')).get(id))) as Stored | undefined;
-  return s ? new Map(Object.entries(s.files)) : null;
+  return s ? new Map(Object.entries(s.files)) : builtInFiles(id);
 }
 
 export async function setFavourite(id: string, favourite: boolean): Promise<void> {
   const os = await store('readwrite');
   const s = (await req(os.get(id))) as Stored | undefined;
   if (s) await req(os.put({ ...s, favourite }));
+  else if (isBuiltIn(id)) setBuiltInFavourite(id, favourite);
 }
 
 export async function deleteClip(id: string): Promise<void> {

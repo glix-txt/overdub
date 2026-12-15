@@ -151,6 +151,7 @@ export function validateManifest(raw: unknown, files: Map<string, Blob>): { mani
   const sourceStartMs = raw.sourceStartMs === undefined ? 0 : raw.sourceStartMs;
   if (!isNum(sourceStartMs) || sourceStartMs < 0 || sourceStartMs > 3_600_000) p.push('sourceStartMs must be between 0 and 3600000.');
   const category = (CATEGORIES as readonly unknown[]).includes(raw.category) ? (raw.category as string) : undefined;
+  const credit = typeof raw.credit === 'string' && raw.credit.trim() ? raw.credit.trim().slice(0, 200) : undefined;
 
   const video = checkPath(raw.video, 'video', files, p, 'video');
   const backing = raw.backing === undefined ? undefined : checkPath(raw.backing, 'audio', files, p, 'backing');
@@ -203,6 +204,7 @@ export function validateManifest(raw: unknown, files: Map<string, Blob>): { mani
       durationMs: dur,
       sourceStartMs: sourceStartMs as number,
       category,
+      credit,
       video,
       backing,
       guide,
